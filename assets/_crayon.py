@@ -50,16 +50,20 @@ def word(x, y, size, fill, text, rot=0, weight="bold"):
     return "".join(out), cx
 
 
-def bottle(x, y, s, label="", cap="#f2c230"):
-    """A wobbly ketchup bottle with googly eyes and a grin."""
+def bottle(x, y, s, label="Ketchy", cap="#f2c230"):
+    """A wobbly ketchup bottle with googly eyes, a grin and a little apron."""
     return f'''<g transform="translate({x} {y}) scale({s})" filter="url(#crayon)">
       <path d="M-52 -110 q52 -26 104 0 l10 44 q22 30 22 74 v150 q0 26 -28 26 h-112
                q-28 0 -28 -26 v-150 q0 -44 22 -74 z"
             fill="#ef3b2d" stroke="#b3251c" stroke-width="7" stroke-linejoin="round"/>
       <rect x="-24" y="-150" width="48" height="44" rx="8" fill="{cap}" stroke="#a8801a" stroke-width="7"/>
-      <rect x="-46" y="30" width="92" height="86" rx="10" fill="#fffdf5" stroke="#b3251c" stroke-width="6"/>
-      <text x="0" y="88" text-anchor="middle" font-family="Comic Sans MS, cursive"
-            font-size="30" font-weight="bold" fill="#b3251c">{label}</text>
+      <path d="M-28 34 q28 -12 56 0" stroke="#fffdf5" stroke-width="6" fill="none"/>
+      <path d="M-32 36 q32 -12 64 0 l6 22 q15 11 15 31 v48 q0 12 -13 12 h-80
+               q-13 0 -13 -12 v-48 q0 -20 15 -31 z"
+            fill="#fffdf5" stroke="#b3251c" stroke-width="6" stroke-linejoin="round"/>
+      <path d="M-48 72 h15 M48 72 h-15" stroke="#fffdf5" stroke-width="7" stroke-linecap="round"/>
+      <text x="0" y="112" text-anchor="middle" font-family="Comic Sans MS, cursive"
+            font-size="27" font-weight="bold" fill="#b3251c">{label}</text>
       <circle cx="-22" cy="-42" r="19" fill="#fff" stroke="#333" stroke-width="5"/>
       <circle cx="24" cy="-42" r="19" fill="#fff" stroke="#333" stroke-width="5"/>
       <circle cx="-16" cy="-36" r="8" fill="#222"/><circle cx="30" cy="-36" r="8" fill="#222"/>
@@ -92,7 +96,7 @@ def build(n: int) -> str:
 
     if n == 1:
         # Bottle at left, big word, squirt underlining it.
-        svg.append(bottle(180, 176, 0.92, "6h"))
+        svg.append(bottle(180, 176, 0.92, "Ketchy"))
         t, _ = word(370, 210, 118, "#ef3b2d", "ketchup")
         svg.append(t)
         svg.append(squirt([(360, 272), (600, 272), (840, 272), (1080, 272), (1200, 272)],
