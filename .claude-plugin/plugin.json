@@ -1,0 +1,12 @@
+{
+  "name": "ketchup",
+  "description": "Catch up on what you already told Claude in your other sessions. Reads your recent transcripts, keeps only the turns you typed yourself, and hands a new session the threads still open — so you stop repeating yourself across windows.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Nathan Hekman",
+    "url": "https://github.com/nathan-hekman"
+  },
+  "homepage": "https://github.com/nathan-hekman/ketchup",
+  "keywords": ["context", "sessions", "continuity", "memory", "hooks"],
+  "license": "MIT"
+}

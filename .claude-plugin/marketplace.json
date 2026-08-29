@@ -1,0 +1,18 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "ketchup",
+  "description": "Cross-session continuity for Claude Code — a new session opens knowing what you already said in the others.",
+  "owner": {
+    "name": "Nathan Hekman",
+    "url": "https://github.com/nathan-hekman"
+  },
+  "plugins": [
+    {
+      "name": "ketchup",
+      "version": "0.1.0",
+      "description": "Reads your recent Claude Code transcripts, keeps only the turns you typed yourself, and gives a new session the threads still open. One line at session start; the full read on /ketchup.",
+      "source": "./",
+      "category": "productivity"
+    }
+  ]
+}
