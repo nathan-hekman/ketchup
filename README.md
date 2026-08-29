@@ -1,5 +1,7 @@
 # ketchup
 
+![ketchup](assets/header-1.png)
+
 You run several Claude Code sessions at once — one per repo, a couple more for
 whatever came up. A decision made in one is invisible to the others, so you
 retype it. Ketchup ends that: a new session opens already knowing what you said
