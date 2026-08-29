@@ -97,7 +97,7 @@ def build(n: int) -> str:
         svg.append(t)
         svg.append(squirt([(360, 272), (600, 272), (840, 272), (1080, 272), (1200, 272)],
                           amp=40))
-        t2, _ = word(372, 320, 34, "#3a7ac2", "what you already said, in the other windows")
+        t2, _ = word(392, 322, 44, "#2f9e44", "catch up. get it?")
         svg.append(t2)
 
     elif n == 2:
