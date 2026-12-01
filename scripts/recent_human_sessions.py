@@ -23,6 +23,15 @@ sessions type through the same door a keyboard does — scheduled tasks and
 autonomous agents among them. They announce themselves in their opening line and
 are dropped by prefix.
 
+Codex sessions (~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl) are read too and
+labelled "Codex". There the human test is the turn's own
+`task_started.turn_attribution.turn_trigger`: composer, remote_ios, queue,
+edit_user_message and user are a person typing; app_tool_*, automation_* and a
+null trigger are another agent or a schedule. Codex also injects AGENTS.md,
+<environment_context> and skill bodies as user messages; those are dropped by
+prefix. Only Codex turns inside the window are kept, so a long-running Codex
+thread costs its recent turns, not its whole history.
+
   --mode pointer   one line naming the other live threads (for the hook)
   --mode full      every human turn, grouped by session (for /catchup)
 """
@@ -35,6 +44,7 @@ import time
 from pathlib import Path
 
 PROJECTS = Path.home() / ".claude" / "projects"
+CODEX_SESSIONS = Path.home() / ".codex" / "sessions"
 
 # First lines that mean a machine is typing. Matched on the turn's opening, so a
 # message that merely mentions one of these is unaffected.
@@ -120,18 +130,111 @@ def collect(hours: float, exclude: str = "") -> list[dict]:
     return sessions
 
 
+# --- Codex -------------------------------------------------------------------
+
+CODEX_HUMAN_TRIGGERS = {"composer", "remote_ios", "queue", "edit_user_message",
+                        "user"}
+CODEX_INJECTED_PREFIXES = (
+    "# AGENTS.md", "<environment_context>", "<skill>", "<task>",
+    "<send_user_message_question_reply>", "<turn_aborted>", "<user_instructions>",
+    "# Files mentioned by the user", "<subagent", "<permissions",
+)
+
+
+def _iso_to_epoch(ts: str) -> float:
+    try:
+        from datetime import datetime
+        return datetime.fromisoformat(ts.replace("Z", "+00:00")).timestamp()
+    except Exception:
+        return 0.0
+
+
+def _codex_turns(path: Path, cutoff: float) -> tuple[list[str], str, str]:
+    """(typed turns inside the window, cwd, session id) for one Codex rollout."""
+    out: list[str] = []
+    seen: set[str] = set()
+    cwd = sid = ""
+    human = True  # files without turn attribution: trust the prefix filter
+    try:
+        with path.open(errors="ignore") as fh:
+            for line in fh:
+                # Cheap pre-filter: most lines are tool calls and token counts.
+                if ("session_meta" not in line and "task_started" not in line
+                        and '"user"' not in line):
+                    continue
+                try:
+                    entry = json.loads(line)
+                except Exception:
+                    continue
+                payload = entry.get("payload") or {}
+                kind = entry.get("type")
+                if kind == "session_meta":
+                    cwd = cwd or str(payload.get("cwd") or "")
+                    sid = sid or str(payload.get("id") or "")
+                    continue
+                if kind == "event_msg" and payload.get("type") == "task_started":
+                    attr = payload.get("turn_attribution")
+                    if isinstance(attr, dict):
+                        human = attr.get("turn_trigger") in CODEX_HUMAN_TRIGGERS
+                    continue
+                if (kind != "response_item" or payload.get("type") != "message"
+                        or payload.get("role") != "user" or not human):
+                    continue
+                if _iso_to_epoch(entry.get("timestamp", "")) < cutoff:
+                    continue
+                text = "".join(c.get("text", "") for c in payload.get("content") or []
+                               if isinstance(c, dict)).strip()
+                if not text or text.startswith(CODEX_INJECTED_PREFIXES
+                                               + MACHINE_PREFIXES + _extra_prefixes()):
+                    continue
+                if text in seen:  # compaction can replay a turn
+                    continue
+                seen.add(text)
+                out.append(text)
+    except OSError:
+        pass
+    return out, cwd, sid
+
+
+def collect_codex(hours: float) -> list[dict]:
+    cutoff = time.time() - hours * 3600
+    sessions = []
+    if not CODEX_SESSIONS.is_dir():
+        return sessions
+    for path in CODEX_SESSIONS.glob("*/*/*/*.jsonl"):
+        try:
+            mtime = path.stat().st_mtime
+        except OSError:
+            continue
+        if mtime < cutoff:
+            continue
+        turns, cwd, sid = _codex_turns(path, cutoff)
+        if not turns:
+            continue
+        sessions.append({
+            "project": "codex",
+            "session_id": sid or path.stem,
+            "cwd": cwd,
+            "mtime": mtime,
+            "turns": turns,
+            "tool": "Codex",
+        })
+    return sessions
+
+
 # A project directory is named by its path with every separator turned into a
 # dash: /Users/ada/src/api -> "-Users-ada-src-api". That is not reversible — a
 # directory named "cy-scraper-new" is indistinguishable from three nested ones.
 # So the label comes from the `cwd` each transcript records, and the slug is
 # only the fallback.
 def _label(session: dict) -> str:
+    prefix = "Codex: " if session.get("tool") == "Codex" else ""
     cwd = session.get("cwd") or ""
     if cwd:
         name = Path(cwd).name
         if name:
-            return name
-    return session.get("project", "").strip("-").split("-")[-1] or "home"
+            return prefix + name
+    return prefix + (session.get("project", "").strip("-").split("-")[-1] or "home")
 
 
 def _gist(turns: list[str]) -> str:
@@ -186,9 +289,14 @@ def main() -> int:
                     help="session id to leave out (normally the caller's own)")
     ap.add_argument("--max-chars", type=int, default=400,
                     help="per-turn truncation in full mode")
+    ap.add_argument("--no-codex", action="store_true",
+                    help="leave out Codex sessions (~/.codex/sessions)")
     args = ap.parse_args()
 
     sessions = collect(args.hours, args.exclude_session)
+    if not args.no_codex:
+        sessions += collect_codex(args.hours)
+        sessions.sort(key=lambda s: -s["mtime"])
     if args.mode == "pointer":
         out = render_pointer(sessions, args.hours)
     else:

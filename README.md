@@ -58,6 +58,16 @@ Scheduled tasks and autonomous agents type through the same door a keyboard
 does, so they are dropped by their opening line. If one of yours slips through,
 add its first line to `~/.claude/ketchup/ignore-prefixes.txt`, one per line.
 
+### Codex sessions too
+
+If you also use Codex, ketchup reads `~/.codex/sessions/` and labels those
+threads `Codex: <project>`. Each Codex turn records what started it
+(`turn_trigger`): `composer` and `remote_ios` are you typing; `app_tool_*`,
+`automation_*` and a null trigger are another agent or a schedule, and are
+dropped. Codex's own injected messages (AGENTS.md, `<environment_context>`,
+skill bodies) are dropped by prefix, and only turns inside the window are kept,
+so a long Codex thread costs its recent turns only. `--no-codex` turns it off.
+
 ## Two rules the skill follows
 
 **Recency wins.** When two sessions disagree, the later turn is live and the

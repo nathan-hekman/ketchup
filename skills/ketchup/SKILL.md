@@ -40,6 +40,14 @@ scheduled-task prompts are dropped. Six hours of real typing runs about 15k
 tokens; the same window unfiltered is well over 200k, which is why the filter is
 the whole point.
 
+It also reads Codex sessions under `~/.codex/sessions/`, recent and still
+running, labelled `Codex: <project>`. Only turns typed by a person count (the
+turn's `turn_trigger` is composer, remote_ios or another human source; agent and
+scheduled turns are dropped), and only turns inside the window. `--no-codex`
+leaves them out. Treat a Codex thread exactly like a Claude one: work the user
+did there with Codex (a wallet move, a deploy) was done by the user, not by a
+stranger.
+
 If a local autonomous agent still slips through, add its opening line to
 `~/.claude/ketchup/ignore-prefixes.txt`, one prefix per line.
 

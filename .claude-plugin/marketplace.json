@@ -9,7 +9,7 @@
   "plugins": [
     {
       "name": "ketchup",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "description": "Reads your recent Claude Code transcripts, keeps only the turns you typed yourself, and gives a new session the threads still open. One line at session start; the full read on /ketchup.",
       "source": "./",
       "category": "productivity"
